@@ -50,7 +50,8 @@ internal class CommandAdminBank : BaseCommand() {
         val total = guild.balance + rounded
 
         guild.balance = total
-        currentCommandIssuer.sendInfo(Messages.ADMIN__BANK_DEPOSIT, "{amount}", rounded.toString(), "{guild}", guild.name, "{total}", total.toString())
+        guildHandler.saveGuildNow(guild)
+        currentCommandIssuer.sendInfo(Messages.ADMIN__BANK_DEPOSIT, "{amount}", EconomyUtils.format(rounded), "{guild}", guild.name, "{total}", EconomyUtils.format(total))
     }
 
     @Subcommand("admin bank withdraw")
@@ -72,6 +73,7 @@ internal class CommandAdminBank : BaseCommand() {
         }
 
         guild.balance = total
-        currentCommandIssuer.sendInfo(Messages.ADMIN__BANK_WITHDRAW, "{amount}", rounded.toString(), "{guild}", guild.name, "{total}", total.toString())
+        guildHandler.saveGuildNow(guild)
+        currentCommandIssuer.sendInfo(Messages.ADMIN__BANK_WITHDRAW, "{amount}", EconomyUtils.format(rounded), "{guild}", guild.name, "{total}", EconomyUtils.format(total))
     }
 }

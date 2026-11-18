@@ -203,7 +203,7 @@ test('the home cooldown is per player, not per guild', async ({ player, createPl
     // … but the cooldown is keyed by player, so another bot's guild is unaffected.
     const other = await createPlayer({ username: guilds.playerName() });
     const theirs = await guilds.createGuild(other);
-    await guilds.setBank(theirs, SETHOME_COST, other);
+    await guilds.setBank(theirs, SETHOME_COST);
 
     await other.teleport(ELSEWHERE.x, ELSEWHERE.y, ELSEWHERE.z);
     const setting = other.getMessageBufferIndex();

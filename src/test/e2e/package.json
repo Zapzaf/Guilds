@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "rimraf dist && tsc"
+    "build": "rimraf dist && tsc",
+    "restart-check": "node restart-check.mjs"
   },
   "dependencies": {
     "@plugwright/runner": "3.0.0"

@@ -2,7 +2,7 @@ name: Guilds
 version: ${version}
 main: me.glaremasters.guilds.Guilds
 authors: [Glare]
-softdepend: [Vault, WorldGuard, PlaceholderAPI, Essentials]
+softdepend: [Vault, PlaceholderAPI, Essentials]
 api-version: 1.13
 description: Guilds
 website: https://glaremasters.me/discord
@@ -24,7 +24,6 @@ permissions:
       guilds.command.cancel: true
       guilds.command.chat: true
       guilds.command.check: true
-      guilds.command.claim: true
       guilds.command.code.create: true
       guilds.command.code.delete: true
       guilds.command.code.info: true
@@ -53,7 +52,6 @@ permissions:
       guilds.command.sethome: true
       guilds.command.status: true
       guilds.command.transfer: true
-      guilds.command.unclaim: true
       guilds.command.upgrade: true
       guilds.command.vault: true
       guilds.command.war.accept: true

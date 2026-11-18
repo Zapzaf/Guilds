@@ -64,7 +64,7 @@ export const ITEM = {
  */
 export const MSG = {
     // create
-    createWarning: 'The creation of a Guild cost',
+    createWarning: 'The creation of a Guild costs',
     created: (guild: string) => `Guild '${guild}' created successfully!`,
     createCancelled: 'Guild creation cancelled!',
     nameTaken: 'This name is already taken!',
@@ -73,7 +73,7 @@ export const MSG = {
     prefixTooLong: 'The guild prefix provided did not match the requirements',
 
     // error
-    notEnoughMoney: 'you do not have enough money to do that',
+    notEnoughMoney: 'you do not have enough emeralds in your inventory to do that',
     alreadyInGuild: "You're already in a guild!",
     noGuild: "You're not in a guild!",
     roleNoPermission: 'Your role is not high enough to do that!',
@@ -132,19 +132,21 @@ export const MSG = {
     newMaster: 'You are the new Guild Master of your Guild!',
 
     // bank
-    bankBalance: 'Your guild\'s bank has a balance of',
+    bankBalance: 'Your guild\'s bank has',
     depositSuccess: (player: string, amount: string) =>
-        `${player} has just deposited ${amount} into the Guild Bank.`,
+        `${player} has just deposited ${amount} emeralds into the Guild Bank.`,
     withdrawSuccess: (player: string, amount: string) =>
-        `${player} has just withdrawn ${amount} from the Guild Bank.`,
-    notEnoughBank: "There isn't enough in the Guild Bank to do that",
+        `${player} has just withdrawn ${amount} emeralds from the Guild Bank.`,
+    notEnoughBank: "There aren't enough emeralds in the Guild Bank to do that",
+    bankInventoryFull: "You don't have enough free inventory space for",
+    bankInvalidAmount: 'Please enter a whole number of emeralds, or all.',
     bankOverMax: 'you would go over your max bank balance',
 
     // upgrade
     upgradeMoneyWarning: 'You are about to spend',
     upgradeSuccess: "You've successfully upgraded your guild!",
     upgradeTierMax: "Cannot upgrade again! You're already maxed!",
-    upgradeNotEnoughMoney: "don't have enough money to upgrade your Guild",
+    upgradeNotEnoughMoney: "doesn't have enough emeralds to upgrade your Guild",
 
     // rename / prefix / status / delete
     renamed: (name: string) => `Guild name changed to ${name}!`,
@@ -160,6 +162,7 @@ export const MSG = {
     sethomeCooldown: 'You must wait at least',
     homeNoHomeSet: 'No home set!',
     homeTeleported: "You've teleported to your guild home!",
+    homeBlocked: 'Your teleport to the guild home was blocked',
     homeCooldown: 'You must wait at least',
 
     // chat channels

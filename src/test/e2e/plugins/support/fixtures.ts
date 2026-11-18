@@ -23,11 +23,14 @@ export { run };
  * entry that proves the change landed, instead of firing a command and hoping.
  */
 
-/** Guild creation is charged to the player's own balance (cost.creation in the staged config). */
+/** Guild creation costs the player this many emeralds from their inventory (cost.creation in the staged config). */
 export const CREATION_COST = 100;
 
-/** The balance every funded player in the suite starts from, so "before" values are known. */
-export const STARTING_BALANCE = 5000;
+/**
+ * The emeralds every funded player in the suite starts with, so "before" values are known. A player
+ * inventory holds at most 36 x 64 = 2,304 emeralds, so this stays well below that.
+ */
+export const STARTING_BALANCE = 1000;
 
 /** Guilds charges this out of the bank for `/guild sethome` (cost.sethome in the staged config). */
 export const SETHOME_COST = 25;
@@ -78,14 +81,12 @@ export interface GuildsFixtures {
     /** Sends a command without tripping Paper's chat throttle. */
     run(player: PlayerWrapper, command: string): Promise<void>;
 
-    /** Gives a player an exact balance through the EssentialsX economy Vault wraps. */
+    /** Gives a player exactly this many emeralds (and nothing else in their inventory changes). */
     fund(player: PlayerWrapper, amount: number): Promise<void>;
-    /** Reads a player's balance back. */
+    /** Counts the emeralds a player carries. */
     balanceOf(player: PlayerWrapper): Promise<number>;
-    /**
-     * Sets a guild's bank to an exact balance, using the owning player's own bank commands.
-     */
-    setBank(guild: string, amount: number, actor?: PlayerWrapper): Promise<void>;
+    /** Sets a guild's bank to an exact balance, through the console's admin bank commands. */
+    setBank(guild: string, amount: number): Promise<void>;
     /** Reads a guild's bank balance back. */
     bankOf(guild: string): Promise<number>;
 
@@ -175,9 +176,10 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
         run,
 
         async fund(player, wanted) {
-            await ctx.server.execute(`eco set ${player.username} ${amount(wanted)}`);
-            // EssentialsX applies the write asynchronously relative to the console reply, so the
-            // balance is read back rather than assumed.
+            await ctx.server.execute(`minecraft:clear ${player.username} minecraft:emerald`);
+            for (let left = wanted; left > 0; left -= 64 * 16) {
+                await ctx.server.execute(`minecraft:give ${player.username} minecraft:emerald ${Math.min(left, 64 * 16)}`);
+            }
             await waitFor(
                 async () => ((await playerBalance(ctx.server, player)) === wanted ? true : undefined),
                 `${player.username}'s balance to be ${wanted}`,
@@ -191,44 +193,20 @@ export function guildsFixtures(ctx: TestContext): GuildsFixtures {
         /**
          * Sets a guild's bank to an exact balance.
          *
-         * Routed through the owning player's own `/guild bank deposit` and `/guild bank withdraw`
-         * rather than the console's `/guild admin bank …`, because the money has to come out of
-         * the player's own balance: the bank tests assert on both sides of that transfer, and an
-         * admin deposit would leave the player's balance untouched. A deposit is funded first,
-         * since it comes out of the player's own money; a withdrawal pays into it, which does not
-         * matter to the assertions.
+         * Through the console's `/guild admin bank deposit|withdraw`, so the player's own emeralds are
+         * left alone: a bank test funds the player itself and checks both sides of each transfer.
+         * The admin commands work in any amount, also more than a player could carry.
          */
-        async setBank(guild, target, actor: PlayerWrapper = ctx.player) {
-            for (let attempt = 0; attempt < 6; attempt++) {
-                const current = await guildBank(ctx.server, guild);
-                const delta = Math.round((target - current) * 100) / 100;
-                if (delta === 0) return;
+        async setBank(guild, target) {
+            const current = await guildBank(ctx.server, guild);
+            const delta = Math.round((target - current) * 100) / 100;
+            if (delta > 0) await ctx.server.execute(`guild admin bank deposit ${guild} ${amount(delta)}`);
+            if (delta < 0) await ctx.server.execute(`guild admin bank withdraw ${guild} ${amount(-delta)}`);
 
-                if (delta > 0) {
-                    // A deposit comes out of the actor's own money, so top the balance up rather
-                    // than resetting it — a later assertion may care what they had.
-                    const held = await fixtures.balanceOf(actor);
-                    if (held < delta) await fixtures.fund(actor, held + Math.ceil(delta));
-                    const since = actor.getMessageBufferIndex();
-                    await run(actor, `/guild bank deposit ${amount(delta)}`);
-                    await expect(actor).toHaveReceivedMessage(MSG.depositSuccess(actor.username, money(delta)), {
-                        since,
-                        timeout: 10_000,
-                    });
-                } else {
-                    const since = actor.getMessageBufferIndex();
-                    await run(actor, `/guild bank withdraw ${amount(-delta)}`);
-                    await expect(actor).toHaveReceivedMessage(
-                        MSG.withdrawSuccess(actor.username, money(-delta)),
-                        { since, timeout: 10_000 },
-                    );
-                }
-            }
-
-            const settled = await guildBank(ctx.server, guild);
-            if (Math.abs(settled - target) > 0.005) {
-                throw new Error(`Could not set "${guild}"'s bank to ${target}; it is ${settled}`);
-            }
+            await waitFor(
+                async () => (Math.abs((await guildBank(ctx.server, guild)) - target) < 0.005 ? true : undefined),
+                `"${guild}"'s bank to be ${target}`,
+            );
         },
 
         async bankOf(guild) {

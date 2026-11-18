@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { definePlugin } from '@plugwright/runner';
 import { guildsFixtures } from './support/fixtures.js';
 
@@ -49,7 +50,8 @@ export default definePlugin({
             mode: 'preflight',
             // Resolved against this module's own compiled location rather than process.cwd(), so
             // it does not depend on how the run was launched.
-            file: new URL('./guilds-preflight.spec.js', import.meta.url).pathname,
+            // fileURLToPath, not .pathname: on Windows .pathname is "/C:/...", which is not a usable path.
+            file: fileURLToPath(new URL('./guilds-preflight.spec.js', import.meta.url)),
         },
     ],
 });

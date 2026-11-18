@@ -75,12 +75,6 @@ public class RoleSettings implements SettingsHolder {
     public static final Property<Boolean> ZERO_WM =
             newProperty("roles.0.permissions.withdraw-money", true);
 
-    public static final Property<Boolean> ZERO_CL =
-            newProperty("roles.0.permissions.claim-land", true);
-
-    public static final Property<Boolean> ZERO_UL =
-            newProperty("roles.0.permissions.unclaim-land", true);
-
     public static final Property<Boolean> ZERO_DE =
             newProperty("roles.0.permissions.destroy", true);
 
@@ -167,12 +161,6 @@ public class RoleSettings implements SettingsHolder {
 
     public static final Property<Boolean> ONE_WM =
             newProperty("roles.1.permissions.withdraw-money", true);
-
-    public static final Property<Boolean> ONE_CL =
-            newProperty("roles.1.permissions.claim-land", false);
-
-    public static final Property<Boolean> ONE_UL =
-            newProperty("roles.1.permissions.unclaim-land", false);
 
     public static final Property<Boolean> ONE_DE =
             newProperty("roles.1.permissions.destroy", true);
@@ -261,12 +249,6 @@ public class RoleSettings implements SettingsHolder {
     public static final Property<Boolean> TWO_WM =
             newProperty("roles.2.permissions.withdraw-money", false);
 
-    public static final Property<Boolean> TWO_CL =
-            newProperty("roles.2.permissions.claim-land", false);
-
-    public static final Property<Boolean> TWO_UL =
-            newProperty("roles.2.permissions.unclaim-land", false);
-
     public static final Property<Boolean> TWO_DE =
             newProperty("roles.2.permissions.destroy", true);
 
@@ -353,12 +335,6 @@ public class RoleSettings implements SettingsHolder {
 
     public static final Property<Boolean> THREE_WM =
             newProperty("roles.3.permissions.withdraw-money", false);
-
-    public static final Property<Boolean> THREE_CL =
-            newProperty("roles.3.permissions.claim-land", false);
-
-    public static final Property<Boolean> THREE_UL =
-            newProperty("roles.3.permissions.unclaim-land", false);
 
     public static final Property<Boolean> THREE_DE =
             newProperty("roles.3.permissions.destroy", true);

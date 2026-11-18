@@ -22,7 +22,6 @@ storage:
 
 hooks:
   essentials-chat: false
-  worldguard-claims: false
 
 guis:
   guild-info:

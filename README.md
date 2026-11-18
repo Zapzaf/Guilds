@@ -1,5 +1,18 @@
 # Guilds
 
+> **This fork (Zapzaf/Guilds, branch `barangay-craft`)** changes three things compared to upstream:
+>
+> - **No guild land claims.** The WorldGuard claim feature (`/guild claim`, `/guild unclaim`, claim signs, the claim
+>   settings and role permissions) is removed. Use a land protection plugin such as GriefPrevention instead.
+> - **Emeralds instead of an economy plugin.** `/guild bank deposit <amount|all>` takes plain emeralds out of your
+>   inventory and `/guild bank withdraw <amount|all>` gives them back. Creating a guild costs emeralds. All other costs
+>   are paid from the guild bank in emeralds. No economy plugin is needed; Vault and a Vault permission plugin still are.
+> - **`/guild home` always answers.** It works beside GriefPrevention, also into claims the player isn't trusted in,
+>   and says so when another plugin blocks the teleport or the home's world isn't loaded.
+>
+> Existing bank balances carry over one-to-one (a balance of 500 becomes 500 emeralds). See [TESTING.md](TESTING.md)
+> for the tests.
+
 [![Discord](https://discordapp.com/api/guilds/164280494874165248/widget.png?style=banner2)](https://helpch.at/discord)
 [![Crowdin](https://badges.crowdin.net/guilds/localized.svg)](https://crowdin.com/project/guilds)
 [![Javadocs](https://img.shields.io/badge/API-docs-blue)](https://guilds-plugin.github.io/javadocs/)

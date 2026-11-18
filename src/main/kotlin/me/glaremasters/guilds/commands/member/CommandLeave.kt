@@ -21,12 +21,10 @@ import me.glaremasters.guilds.cooldowns.CooldownHandler
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
-import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
-import org.codemc.worldguardwrapper.WorldGuardWrapper
 
 @CommandAlias("%guilds")
 internal class CommandLeave : BaseCommand() {
@@ -81,17 +79,11 @@ internal class CommandLeave : BaseCommand() {
                     guildHandler.removeAlliesOnDelete(guild)
                     guildHandler.notifyAllies(guild, guilds.commandManager)
                     cooldownHandler.addCooldown(player, cooldownName, cooldownTime, TimeUnit.SECONDS)
-                    ClaimUtils.deleteWithGuild(guild, settingsManager)
                     guildHandler.removeGuild(guild)
                 } else {
                     guildHandler.removeGuildPerms(permission, player)
                     guildHandler.removeRolePerm(permission, player)
                     cooldownHandler.addCooldown(player, cooldownName, cooldownTime, TimeUnit.SECONDS)
-
-                    if (ClaimUtils.isEnabled(settingsManager)) {
-                        val wrapper = WorldGuardWrapper.getInstance()
-                        ClaimUtils.getGuildClaim(wrapper, player, guild).ifPresent { region -> ClaimUtils.removeMember(region, player) }
-                    }
 
                     guild.removeMember(player)
                     guildHandler.removeFromMemberCache(player.uniqueId)

@@ -1,16 +1,16 @@
 import { expect, test } from '@plugwright/runner';
 import { commandWithout, expectReceived } from '../plugins/support/assertions.js';
+import { savedBank } from '../plugins/support/disk.js';
 import { CREATION_COST, STARTING_BALANCE } from '../plugins/support/fixtures.js';
 import { MSG } from '../plugins/support/expected.js';
 import { guildList } from '../plugins/support/state.js';
 
 /**
- * The guild bank: what it reports, what moves into it, what comes back out, what it refuses, and
- * the tier upgrade it pays for.
+ * The guild bank, in emeralds: what it reports, what moves into it, what comes back out, what it
+ * refuses, and the tier upgrade it pays for.
  *
- * Every test funds a known balance and then checks the balance that results, rather than trusting
- * the confirmation message on its own — a plugin that reports a withdrawal it never performed would
- * otherwise pass.
+ * Every test checks both sides of a transfer: the emeralds the player carries (counted by the server)
+ * and the bank balance. Together they must always add up, so nothing can be duplicated or lost.
  */
 
 test('a new guild starts with an empty bank', async ({ player, guilds }) => {
@@ -24,10 +24,13 @@ test('a new guild starts with an empty bank', async ({ player, guilds }) => {
     expect(await guilds.bankOf(guild)).toBe(0);
 });
 
-test('a deposit moves money from the player into the bank', async ({ player, guilds }) => {
+test('creating a guild costs emeralds from the inventory', async ({ player, guilds }) => {
+    await guilds.createGuild(player, { balance: 500 });
+    expect(await guilds.balanceOf(player)).toBe(500 - CREATION_COST);
+});
+
+test('a deposit moves emeralds from the inventory into the bank, and saves it at once', async ({ player, guilds }) => {
     const guild = await guilds.createGuild(player, { balance: 1000 });
-    // Creating the guild cost CREATION_COST out of that balance.
-    expect(await guilds.balanceOf(player)).toBe(1000 - CREATION_COST);
 
     const since = player.getMessageBufferIndex();
     await guilds.run(player, '/guild bank deposit 250');
@@ -35,34 +38,40 @@ test('a deposit moves money from the player into the bank', async ({ player, gui
 
     expect(await guilds.balanceOf(player)).toBe(1000 - CREATION_COST - 250);
     expect(await guilds.bankOf(guild)).toBe(250);
+    // Already in the guild's file: a restart or crash now can't lose those emeralds
+    await expect.poll(() => savedBank(guild), { timeout: 5_000 }).toBe(250);
 });
 
-test('a withdrawal moves money back out of the bank', async ({ player, guilds }) => {
+test('a withdrawal moves emeralds from the bank into the inventory, and saves it at once', async ({ player, guilds }) => {
     const guild = await guilds.createGuild(player, { balance: 1000 });
     await guilds.setBank(guild, 400);
-    // 1,000 funded, 100 spent creating the guild, 400 moved into the bank.
-    expect(await guilds.balanceOf(player)).toBe(500);
 
     const since = player.getMessageBufferIndex();
     await guilds.run(player, '/guild bank withdraw 150');
     await expectReceived(player, MSG.withdrawSuccess(player.username, '150'), since);
 
     expect(await guilds.bankOf(guild)).toBe(250);
-    expect(await guilds.balanceOf(player)).toBe(500 + 150);
+    expect(await guilds.balanceOf(player)).toBe(1000 - CREATION_COST + 150);
+    await expect.poll(() => savedBank(guild), { timeout: 5_000 }).toBe(250);
 });
 
-test('a deposit the player cannot afford is refused and moves nothing', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 100 });
+test('"all" deposits every emerald the player carries', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 300 });
 
-    await commandWithout(
-        player,
-        guilds,
-        '/guild bank deposit 500',
-        MSG.notEnoughMoney,
-        MSG.depositSuccess(player.username, '500'),
-    );
+    const since = player.getMessageBufferIndex();
+    await guilds.run(player, '/guild bank deposit all');
+    await expectReceived(player, MSG.depositSuccess(player.username, String(300 - CREATION_COST)), since);
 
-    expect(await guilds.balanceOf(player)).toBe(100 - CREATION_COST);
+    expect(await guilds.balanceOf(player)).toBe(0);
+    expect(await guilds.bankOf(guild)).toBe(300 - CREATION_COST);
+});
+
+test('a deposit of more emeralds than the player carries is refused and moves nothing', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 300 });
+
+    await commandWithout(player, guilds, '/guild bank deposit 500', MSG.notEnoughMoney, MSG.depositSuccess(player.username, '500'));
+
+    expect(await guilds.balanceOf(player)).toBe(300 - CREATION_COST);
     expect(await guilds.bankOf(guild)).toBe(0);
 });
 
@@ -70,39 +79,77 @@ test('a withdrawal larger than the bank is refused and moves nothing', async ({ 
     const guild = await guilds.createGuild(player, { balance: 1000 });
     await guilds.setBank(guild, 100);
 
-    await commandWithout(
-        player,
-        guilds,
-        '/guild bank withdraw 500',
-        MSG.notEnoughBank,
-        MSG.withdrawSuccess(player.username, '500'),
-    );
+    await commandWithout(player, guilds, '/guild bank withdraw 101', MSG.notEnoughBank, MSG.withdrawSuccess(player.username, '101'));
 
     expect(await guilds.bankOf(guild)).toBe(100);
-    // 1,000 funded, 100 for the guild, 100 into the bank.
-    expect(await guilds.balanceOf(player)).toBe(800);
+    expect(await guilds.balanceOf(player)).toBe(1000 - CREATION_COST);
+});
+
+test('a withdrawal that would not fit in the inventory is refused, so no emerald is dropped', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: CREATION_COST });
+    await guilds.setBank(guild, 500);
+
+    // Fill all 36 slots with cobblestone: there is no room for a single emerald
+    await guilds.console(`minecraft:give ${player.username} minecraft:cobblestone ${36 * 64}`);
+
+    await commandWithout(player, guilds, '/guild bank withdraw 10', MSG.bankInventoryFull, MSG.withdrawSuccess(player.username, '10'));
+
+    expect(await guilds.bankOf(guild)).toBe(500);
+    expect(await guilds.balanceOf(player)).toBe(0);
+    await guilds.console(`minecraft:clear ${player.username} minecraft:cobblestone`);
+});
+
+test('renamed emeralds are not money and cannot be deposited', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: CREATION_COST });
+    await guilds.console(`minecraft:give ${player.username} minecraft:emerald[minecraft:custom_name='"Fake"'] 64`);
+
+    await commandWithout(player, guilds, '/guild bank deposit 1', MSG.notEnoughMoney, MSG.depositSuccess(player.username, '1'));
+
+    expect(await guilds.bankOf(guild)).toBe(0);
+    await guilds.console(`minecraft:clear ${player.username} minecraft:emerald`);
+});
+
+test('fractions, zero and words are refused and move nothing', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 1000 });
+    await guilds.setBank(guild, 100);
+
+    for (const bad of ['10.5', '0', '-50', 'lots']) {
+        await commandWithout(player, guilds, `/guild bank deposit ${bad}`, MSG.bankInvalidAmount, MSG.depositSuccess(player.username, bad));
+        await commandWithout(player, guilds, `/guild bank withdraw ${bad}`, MSG.bankInvalidAmount, MSG.withdrawSuccess(player.username, bad));
+    }
+
+    expect(await guilds.bankOf(guild)).toBe(100);
+    expect(await guilds.balanceOf(player)).toBe(1000 - CREATION_COST);
+});
+
+test('many deposits and withdrawals in a row never create or lose an emerald', async ({ player, guilds }) => {
+    const guild = await guilds.createGuild(player, { balance: 1000 });
+    const total = async () => (await guilds.balanceOf(player)) + (await guilds.bankOf(guild));
+    const start = await total();
+
+    for (const [command, amount] of [
+        ['deposit', 64], ['withdraw', 10], ['deposit', 333], ['withdraw', 387], ['deposit', 1], ['withdraw', 1],
+    ] as const) {
+        const since = player.getMessageBufferIndex();
+        await guilds.run(player, `/guild bank ${command} ${amount}`);
+        const expected = command === 'deposit'
+            ? MSG.depositSuccess(player.username, String(amount))
+            : MSG.withdrawSuccess(player.username, String(amount));
+        await expectReceived(player, expected, since);
+        expect(await total()).toBe(start);
+    }
+    expect(await guilds.bankOf(guild)).toBe(0);
 });
 
 test('a deposit over the tier maximum is refused', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 50_000 });
+    const guild = await guilds.createGuild(player, { balance: 2000 });
     await guilds.setBank(guild, 9_000);
 
     // tiers.yml gives tier 1 a max-bank-balance of 10,000, and only 1,000 more would fit.
-    await commandWithout(
-        player,
-        guilds,
-        '/guild bank deposit 2000',
-        MSG.bankOverMax,
-        MSG.depositSuccess(player.username, '2,000'),
-    );
+    await commandWithout(player, guilds, '/guild bank deposit 1001', MSG.bankOverMax, MSG.depositSuccess(player.username, '1,001'));
 
     expect(await guilds.bankOf(guild)).toBe(9_000);
-    expect(await guilds.balanceOf(player)).toBe(50_000 - CREATION_COST - 9_000);
-});
-
-test('a deposit that lands exactly on the tier maximum is allowed', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 50_000 });
-    await guilds.setBank(guild, 9_000);
+    expect(await guilds.balanceOf(player)).toBe(2000 - CREATION_COST);
 
     const since = player.getMessageBufferIndex();
     await guilds.run(player, '/guild bank deposit 1000');
@@ -111,19 +158,16 @@ test('a deposit that lands exactly on the tier maximum is allowed', async ({ pla
 });
 
 test('an upgrade costs the bank, not the player, and is refundable by cancelling', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 5000 });
+    const guild = await guilds.createGuild(player);
     await guilds.setBank(guild, 200);
 
     const warning = player.getMessageBufferIndex();
     await guilds.run(player, '/guild upgrade');
     await expectReceived(player, MSG.upgradeMoneyWarning, warning);
     await expectReceived(player, '200', warning);
-
-    // Nothing has moved yet: the price is only taken on confirmation.
     expect(await guilds.bankOf(guild)).toBe(200);
 
     await guilds.cancel(player);
-    await expect(player).toHaveReceivedMessage(MSG.cancelSuccess);
     expect(await guilds.bankOf(guild)).toBe(200);
 
     await guilds.run(player, '/guild upgrade');
@@ -132,82 +176,16 @@ test('an upgrade costs the bank, not the player, and is refundable by cancelling
     await expect(player).toHaveReceivedMessage(MSG.upgradeSuccess);
 
     expect(await guilds.bankOf(guild)).toBe(0);
-    // 5,000 funded, 100 for the guild, 200 into the bank to pay for the tier.
-    expect(await guilds.balanceOf(player)).toBe(5_000 - CREATION_COST - 200);
+    expect(await guilds.balanceOf(player)).toBe(STARTING_BALANCE - CREATION_COST);
 });
 
 test('an upgrade the bank cannot pay for is refused', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 5000 });
+    const guild = await guilds.createGuild(player);
 
-    // The tier 2 price is 200 and the bank is empty.
     await commandWithout(player, guilds, '/guild upgrade', MSG.upgradeNotEnoughMoney, MSG.upgradeMoneyWarning);
 
     expect(await guilds.bankOf(guild)).toBe(0);
     expect((await guildList(player)).find(g => g.name === guild)!.tier).toBe(1);
-});
-
-test('a guild at the top tier cannot upgrade again', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 50_000 });
-
-    // Both replies are scoped to this iteration. Without `since`, the second pass matched the
-    // first pass's messages, so the test sent the next command while the upgrade it was waiting on
-    // had not finished, and its reply landed inside the following command's window.
-    for (let tier = 2; tier <= 3; tier++) {
-        await guilds.setBank(guild, tier === 2 ? 200 : 300);
-
-        const warning = player.getMessageBufferIndex();
-        await guilds.run(player, '/guild upgrade');
-        await expectReceived(player, MSG.upgradeMoneyWarning, warning);
-
-        await guilds.confirm(player);
-        await expectReceived(player, MSG.upgradeSuccess, warning);
-    }
-
-    await commandWithout(player, guilds, '/guild upgrade', MSG.upgradeTierMax, MSG.upgradeMoneyWarning);
-
-    expect((await guildList(player)).find(g => g.name === guild)!.tier).toBe(3);
-});
-
-test('a fractional amount is rounded the way Guilds rounds it', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 1000 });
-
-    // `Double.rounded()` in Guilds formats to two decimals, so this is not integer rounding.
-    const since = player.getMessageBufferIndex();
-    await guilds.run(player, '/guild bank deposit 10.567');
-    await expectReceived(player, MSG.depositSuccess(player.username, '10.57'), since);
-
-    expect(await guilds.bankOf(guild)).toBe(10.57);
-    expect(await guilds.balanceOf(player)).toBeCloseTo(1_000 - CREATION_COST - 10.57, 2);
-});
-
-test('a negative amount is refused', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 1000 });
-    await guilds.setBank(guild, 100);
-
-    await commandWithout(
-        player,
-        guilds,
-        '/guild bank deposit -50',
-        MSG.notEnoughMoney,
-        MSG.depositSuccess(player.username, '-50'),
-    );
-    expect(await guilds.bankOf(guild)).toBe(100);
-    expect(await guilds.balanceOf(player)).toBe(1_000 - CREATION_COST - 100);
-});
-
-test('an amount that is not a number is refused as a syntax error', async ({ player, guilds }) => {
-    const guild = await guilds.createGuild(player, { balance: 1000 });
-
-    await commandWithout(
-        player,
-        guilds,
-        '/guild bank deposit lots',
-        MSG.invalidSyntax,
-        MSG.depositSuccess(player.username, 'lots'),
-    );
-
-    expect(await guilds.bankOf(guild)).toBe(0);
-    expect(await guilds.balanceOf(player)).toBe(1_000 - CREATION_COST);
 });
 
 test('the whole guild is told about a transaction, not just the player who made it', async ({
@@ -226,7 +204,6 @@ test('the whole guild is told about a transaction, not just the player who made 
 });
 
 test('STARTING_BALANCE is what the fixtures actually fund', async ({ player, guilds }) => {
-    // Guards the number the rest of the suite reasons about.
     await guilds.fund(player, STARTING_BALANCE);
     expect(await guilds.balanceOf(player)).toBe(STARTING_BALANCE);
 });

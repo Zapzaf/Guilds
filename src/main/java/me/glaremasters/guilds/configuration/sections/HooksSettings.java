@@ -17,9 +17,6 @@ public class HooksSettings implements SettingsHolder {
     public static final Property<Boolean> ESSENTIALS =
             newProperty("hooks.essentials-chat", false);
 
-    @Comment("Do we want to hook into WorldGuard to allow claiming land?")
-    public static final Property<Boolean> WORLDGUARD =
-            newProperty("hooks.worldguard-claims", false);
 
     private HooksSettings() {
     }

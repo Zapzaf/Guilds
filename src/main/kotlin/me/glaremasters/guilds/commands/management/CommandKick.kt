@@ -24,7 +24,6 @@ import me.glaremasters.guilds.exceptions.InvalidPermissionException
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
-import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.RoleUtils
 import net.milkbowl.vault.permission.Permission
@@ -71,7 +70,6 @@ internal class CommandKick : BaseCommand() {
         guildHandler.removeGuildPerms(permission, user)
         guildHandler.removeRolePerm(permission, user)
         cooldownHandler.addCooldown(user, Cooldown.Type.Join.name, settingsManager.getProperty(CooldownSettings.JOIN), TimeUnit.SECONDS)
-        ClaimUtils.kickMember(user, player, guild, settingsManager)
         guild.removeMember(asMember)
         guildHandler.removeFromMemberCache(user.uniqueId)
         currentCommandIssuer.sendInfo(Messages.BOOT__SUCCESSFUL, "{player}", user.name)

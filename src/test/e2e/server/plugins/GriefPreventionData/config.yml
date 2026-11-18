@@ -1,0 +1,6 @@
+# Staged for the e2e suite only. GriefPrevention fills in every other setting with its defaults.
+# Its anti-spam mutes chat from players who haven't moved yet ("you have to move a little more
+# before you can chat"), and the bots never walk around, so the chat specs need it off.
+GriefPrevention:
+  Spam:
+    Enabled: false

@@ -26,7 +26,7 @@ plugins {
 }
 
 group = "me.glaremasters"
-version = "3.5.7.4-SNAPSHOT"
+version = "3.5.7.4-emerald.1"
 
 val pluginVersion = version.toString()
 
@@ -66,7 +66,6 @@ dependencies {
     implementation(libs.acf.paper)
     implementation(libs.bstats.bukkit)
     implementation(libs.taskchain.bukkit)
-    implementation(libs.worldguardwrapper)
     implementation(libs.configme)
     implementation(libs.jsonconfiguration)
     implementation(libs.xseries)
@@ -387,15 +386,6 @@ tasks.named<ShadowJar>("shadowJar") {
         skipStringConstants = true
     }
 
-    /*
-     * WorldGuardWrapper.
-     *
-     * Do not relocate WorldGuard, WorldEdit, Bukkit, or Spigot APIs themselves.
-     * Only relocate the wrapper library.
-     */
-    relocate("org.codemc.worldguardwrapper", "$relocationRoot.worldguardwrapper") {
-        skipStringConstants = true
-    }
 
     /*
      * Config libraries
@@ -574,8 +564,10 @@ tasks {
 /*
  * End-to-end testing.
  *
- * Plugwright downloads a Paper server, stages Guilds' shadowJar plus the three plugins Guilds
- * refuses to start without, starts the server and drives it with real mineflayer bots. One
+ * Plugwright downloads a Paper server, stages Guilds' shadowJar plus Vault and LuckPerms (which
+ * Guilds refuses to start without) and GriefPrevention (which the guild homes have to work beside),
+ * starts the server and drives it with real mineflayer bots. There is deliberately no economy plugin:
+ * the guild bank and costs are paid in emeralds. One
  * environment only: 1.21.8 on Java 21, the newest version in `supportedMinecraftVersions` that
  * both Paper and minecraft-data can serve. Adding the historical matrix is separate work.
  */
@@ -592,14 +584,14 @@ plugwright {
             jvmArgs.set(listOf("-Xmx3G"))
 
             /*
-             * The same pins `configureGuildsRunServer` already downloads for the manual
-             * runServer* tasks. Vault is not on Hangar or any Maven repo, so it comes from the
-             * upstream release jar; LuckPerms' loader URL moved, so Modrinth's copy is used.
+             * Vault is not on Hangar or any Maven repo, so it comes from the upstream release jar;
+             * LuckPerms' loader URL moved, so Modrinth's copy is used. GriefPrevention 16.18.5 is
+             * the release for 1.21.6-1.21.9 (16.18.8 is the one for 26.3).
              */
             downloadPlugins {
                 url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
-                url("https://cdn.modrinth.com/data/hXiIvTyT/versions/nY6VN1XH/EssentialsX-2.22.0.jar")
                 url("https://cdn.modrinth.com/data/Vebnzrzj/versions/b0mk8uS6/LuckPerms-Bukkit-5.5.71.jar")
+                url("https://cdn.modrinth.com/data/O4o4mKaq/versions/iaJtn30B/GriefPrevention.jar")
             }
 
             /*
@@ -612,6 +604,7 @@ plugwright {
                 file("plugins/Guilds/config.yml", file("src/test/e2e/server/plugins/Guilds/config.yml"))
                 file("plugins/Guilds/tiers.yml", file("src/test/e2e/server/plugins/Guilds/tiers.yml"))
                 file("plugins/Guilds/buffs.yml", file("src/test/e2e/server/plugins/Guilds/buffs.yml"))
+                file("plugins/GriefPreventionData/config.yml", file("src/test/e2e/server/plugins/GriefPreventionData/config.yml"))
             }
 
             plugins {

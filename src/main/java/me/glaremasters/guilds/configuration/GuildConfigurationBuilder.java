@@ -27,7 +27,7 @@ public class GuildConfigurationBuilder {
                 VaultPickerSettings.class, GuildVaultSettings.class, GuildInfoSettings.class,
                 GuildInfoMemberSettings.class, GuildSettings.class,
                 WarSettings.class, CooldownSettings.class, CostSettings.class,
-                ClaimSettings.class, TicketSettings.class, CodeSettings.class
+                TicketSettings.class, CodeSettings.class
         );
     }
 

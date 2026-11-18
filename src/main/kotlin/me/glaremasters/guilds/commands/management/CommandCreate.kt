@@ -28,8 +28,8 @@ import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuildInputValidator
+import me.glaremasters.guilds.utils.ItemCurrency
 import me.glaremasters.guilds.utils.StringUtils
-import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -40,7 +40,6 @@ internal class CommandCreate : BaseCommand() {
     @Dependency lateinit var guildHandler: GuildHandler
     @Dependency lateinit var settingsManager: SettingsManager
     @Dependency lateinit var actionHandler: ActionHandler
-    @Dependency lateinit var economy: Economy
     @Dependency lateinit var permission: Permission
     @Dependency lateinit var cooldownHandler: CooldownHandler
 
@@ -57,7 +56,8 @@ internal class CommandCreate : BaseCommand() {
             throw ExpectationNotMet(Messages.ACCEPT__COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldown, id).toString())
         }
 
-        val cost = settingsManager.getProperty(CostSettings.CREATION)
+        // Paid in emeralds from the player's inventory
+        val cost = ItemCurrency.emeralds(settingsManager.getProperty(CostSettings.CREATION))
 
         if (GuildInputValidator.isNameTaken(name, guildHandler.guilds.values)) {
             throw ExpectationNotMet(Messages.CREATE__GUILD_NAME_TAKEN)
@@ -83,14 +83,14 @@ internal class CommandCreate : BaseCommand() {
             }
         }
 
-        if (!EconomyUtils.hasEnough(currentCommandManager, economy, player, cost)) {
+        if (ItemCurrency.count(player.inventory) < cost) {
             throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
         }
 
         currentCommandIssuer.sendInfo(Messages.CREATE__WARNING, "{amount}", EconomyUtils.format(cost))
         actionHandler.addAction(player, object : ConfirmAction {
             override fun accept() {
-                if (!EconomyUtils.hasEnough(currentCommandManager, economy, player, cost)) {
+                if (ItemCurrency.count(player.inventory) < cost) {
                     throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
                 }
 
@@ -134,8 +134,11 @@ internal class CommandCreate : BaseCommand() {
                     return
                 }
 
+                if (!ItemCurrency.take(player.inventory, cost)) {
+                    actionHandler.removeAction(player)
+                    throw ExpectationNotMet(Messages.ERROR__NOT_ENOUGH_MONEY)
+                }
                 guildHandler.addGuild(guild)
-                economy.withdrawPlayer(player, cost)
                 currentCommandIssuer.sendInfo(Messages.CREATE__SUCCESSFUL, "{guild}", guild.name)
 
                 guildHandler.addToMemberCache(player.uniqueId, guild.id)

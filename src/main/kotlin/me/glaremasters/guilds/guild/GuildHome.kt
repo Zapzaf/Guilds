@@ -31,4 +31,10 @@ class GuildHome(
      */
     val asLocation: Location
         get() = Location(Bukkit.getWorld(world), x, y, z, yaw, pitch)
+
+    /**
+     * The location of the guild home, or `null` if its world isn't loaded (renamed, deleted, or a
+     * multiworld plugin that hasn't loaded it), so it can't be teleported to.
+     */
+    fun location(): Location? = Bukkit.getWorld(world)?.let { Location(it, x, y, z, yaw, pitch) }
 }

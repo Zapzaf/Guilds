@@ -22,19 +22,16 @@ import me.glaremasters.guilds.guild.GuildHandler;
 import me.glaremasters.guilds.guis.GUIHandler;
 import me.glaremasters.guilds.listeners.ArenaListener;
 import me.glaremasters.guilds.listeners.ChatListener;
-import me.glaremasters.guilds.listeners.ClaimSignListener;
 import me.glaremasters.guilds.listeners.EntityListener;
 import me.glaremasters.guilds.listeners.EssentialsChatListener;
 import me.glaremasters.guilds.listeners.PlayerListener;
 import me.glaremasters.guilds.listeners.TicketListener;
 import me.glaremasters.guilds.listeners.VaultBlacklistListener;
-import me.glaremasters.guilds.listeners.WorldGuardListener;
 import me.glaremasters.guilds.placeholders.PlaceholderAPI;
 import me.glaremasters.guilds.updater.UpdateChecker;
 import me.glaremasters.guilds.utils.LanguageUpdater;
 import me.glaremasters.guilds.utils.LoggingUtils;
 import net.kyori.adventure.platform.bukkit.BukkitAudiences;
-import net.milkbowl.vault.economy.Economy;
 import net.milkbowl.vault.permission.Permission;
 import org.bstats.bukkit.Metrics;
 import org.bstats.charts.SimplePie;
@@ -42,7 +39,6 @@ import org.bstats.charts.SingleLineChart;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.codemc.worldguardwrapper.WorldGuardWrapper;
 import org.bxteam.quark.bukkit.BukkitLibraryManager;
 import org.jetbrains.annotations.Nullable;
 
@@ -84,7 +80,6 @@ public final class Guilds extends JavaPlugin {
     private PaperCommandManager commandManager;
     private ActionHandler actionHandler;
     private GUIHandler guiHandler;
-    private Economy economy;
     private Permission permissions;
     private BukkitAudiences adventure;
     private ChatListener chatListener;
@@ -174,14 +169,6 @@ public final class Guilds extends JavaPlugin {
     }
 
     /**
-     * Implement Vault's Economy API
-     */
-    private void setupEconomy() {
-        RegisteredServiceProvider<Economy> economyProvider = getServer().getServicesManager().getRegistration(Economy.class);
-        if (economyProvider != null) economy = economyProvider.getProvider();
-    }
-
-    /**
      * Implement Vault's Permission API
      */
     private void setupPermissions() {
@@ -204,14 +191,7 @@ public final class Guilds extends JavaPlugin {
 
         this.adventure = BukkitAudiences.create(this);
 
-        setupEconomy();
         setupPermissions();
-
-        if (economy == null) {
-            LoggingUtils.warn("It looks like you don't have an Economy plugin on your server! Stopping plugin..");
-            Bukkit.getPluginManager().disablePlugin(this);
-            return;
-        }
 
         if (permissions == null) {
             LoggingUtils.warn("It looks like you don't have a Permissions plugin hooked into Vault on your server! Stopping plugin..");
@@ -221,7 +201,7 @@ public final class Guilds extends JavaPlugin {
 
         settingsHandler = new SettingsHandler(this);
 
-        LoggingUtils.info("Economy Found: " + economy.getName());
+        LoggingUtils.info("Currency: emeralds (no economy plugin needed)");
         LoggingUtils.info("Permissions Found: " + permissions.getName());
 
         if (permissions.getName().equals("GroupManager") || permissions.getName().equals("PermissionsEx")) {
@@ -349,37 +329,8 @@ public final class Guilds extends JavaPlugin {
         if (settingsHandler.getMainConf().getProperty(HooksSettings.ESSENTIALS)) {
             getServer().getPluginManager().registerEvents(new EssentialsChatListener(guildHandler), this);
         }
-
-        if (settingsHandler.getMainConf().getProperty(HooksSettings.WORLDGUARD)) {
-            registerWorldGuardListeners();
-        }
     }
 
-    /**
-     * Register WorldGuard-backed listeners only when the optional hook is available.
-     */
-    private void registerWorldGuardListeners() {
-        if (!Bukkit.getPluginManager().isPluginEnabled("WorldGuard")) {
-            LoggingUtils.warn("WorldGuard hook is enabled in config, but WorldGuard is not installed or enabled. Skipping WorldGuard claim listeners.");
-            return;
-        }
-
-        final WorldGuardWrapper wrapper;
-        try {
-            wrapper = WorldGuardWrapper.getInstance();
-        } catch (RuntimeException | LinkageError e) {
-            LoggingUtils.warn("WorldGuard hook is enabled, but WorldGuardWrapper could not initialize. Skipping WorldGuard claim listeners.", e);
-            return;
-        }
-
-        if (wrapper == null) {
-            LoggingUtils.warn("WorldGuard hook is enabled, but WorldGuardWrapper returned no instance. Skipping WorldGuard claim listeners.");
-            return;
-        }
-
-        getServer().getPluginManager().registerEvents(new WorldGuardListener(guildHandler, wrapper), this);
-        getServer().getPluginManager().registerEvents(new ClaimSignListener(this, settingsHandler.getMainConf(), guildHandler, wrapper), this);
-    }
 
     /**
      * Used to create a new chain of commands
@@ -446,9 +397,6 @@ public final class Guilds extends JavaPlugin {
         return this.guiHandler;
     }
 
-    public Economy getEconomy() {
-        return this.economy;
-    }
 
     public Permission getPermissions() {
         return this.permissions;

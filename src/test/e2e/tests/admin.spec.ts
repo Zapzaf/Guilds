@@ -30,11 +30,11 @@ test('an admin command that names a guild and a second argument reaches its hand
     const guild = await guilds.createGuild(player);
 
     const deposit = stripColors(await guilds.console(`guild admin bank deposit ${guild} 500`));
-    expect(deposit).toContain('put 500.0 into');
+    expect(deposit).toContain('put 500 emeralds into');
     expect(await guilds.bankOf(guild)).toBe(500);
 
     const withdraw = stripColors(await guilds.console(`guild admin bank withdraw ${guild} 200`));
-    expect(withdraw).toContain('taken 200.0 from');
+    expect(withdraw).toContain('taken 200 emeralds from');
     expect(await guilds.bankOf(guild)).toBe(300);
 });
 
@@ -43,7 +43,7 @@ test('an admin command that names a guild which does not exist says so', async (
 
     const response = stripColors(await guilds.console('guild admin bank deposit NoSuchGuild 500'));
     expect(response).toContain(MSG.guildNoExist);
-    expect(response).not.toContain('bank balance of');
+    expect(response).not.toContain('emeralds in its bank');
     expect(await guilds.bankOf(guild)).toBe(0);
 });
 

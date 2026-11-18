@@ -17,6 +17,7 @@ import me.glaremasters.guilds.guild.GuildRolePerm
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuiUtils
+import me.glaremasters.guilds.utils.HomeTeleporter
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.entity.Player
 import java.util.concurrent.TimeUnit
@@ -96,25 +97,9 @@ class InfoGUI(private val guilds: Guilds, private val settingsManager: SettingsM
                 manager.getCommandIssuer(player).sendInfo(Messages.HOME__NO_HOME_SET)
                 return@setAction
             }
-            val teleportingTo = guild.home.asLocation
-            if (settingsManager.getProperty(CooldownSettings.WU_HOME_ENABLED)) {
-                val initial = player.location
-                val delay = settingsManager.getProperty(CooldownSettings.WU_HOME)
-                manager.getCommandIssuer(player).sendInfo(Messages.HOME__WARMUP, "{amount}", delay.toString())
-                Guilds.newChain<Any>().delay(delay, TimeUnit.SECONDS).sync {
-                    val curr = player.location
-                    if (initial.distance(curr) > 1) {
-                        guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__CANCELLED)
-                    } else {
-                        player.teleport(teleportingTo)
-                        guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
-                    }
-                }.execute()
-            } else {
-                player.teleport(teleportingTo)
-                manager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
+            HomeTeleporter.teleport(guilds, settingsManager, player, guild.home) {
+                cooldownHandler.addCooldown(player, cooldownName, settingsManager.getProperty(CooldownSettings.HOME), TimeUnit.SECONDS)
             }
-            cooldownHandler.addCooldown(player, cooldownName, settingsManager.getProperty(CooldownSettings.HOME), TimeUnit.SECONDS)
         }
         gui.setItem(2, 7, item)
     }

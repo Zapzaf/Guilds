@@ -36,11 +36,6 @@ dependencyResolutionManagement {
             }
         }
 
-        maven("https://repo.codemc.org/repository/maven-public/") {
-            content {
-                includeGroup("org.codemc.worldguardwrapper")
-            }
-        }
 
         maven("https://repo.glaremasters.me/repository/public/") {
             name = "glaremasters"

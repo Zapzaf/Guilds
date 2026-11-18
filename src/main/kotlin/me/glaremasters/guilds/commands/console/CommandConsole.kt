@@ -16,9 +16,7 @@ import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.BackupUtils
-import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
-import org.codemc.worldguardwrapper.WorldGuardWrapper
 
 @CommandAlias("%guilds")
 internal class CommandConsole : BaseCommand() {
@@ -112,37 +110,4 @@ internal class CommandConsole : BaseCommand() {
         })
     }
 
-    @Subcommand("console unclaimall")
-    @Description("{@@descriptions.console-unclaim-all}")
-    @CommandPermission(Constants.ADMIN_PERM)
-    fun unclaim(issuer: CommandIssuer) {
-        if (issuer.isPlayer) {
-            throw ExpectationNotMet(Messages.ERROR__CONSOLE_COMMAND)
-        }
-
-        if (!ClaimUtils.isEnabled(settingsManager)) {
-            throw ExpectationNotMet(Messages.CLAIM__HOOK_DISABLED)
-        }
-
-        currentCommandIssuer.sendInfo(Messages.UNCLAIM__ALL_WARNING)
-        actionHandler.addAction(issuer.getIssuer(), object : ConfirmAction {
-            override fun accept() {
-                val wrapper = WorldGuardWrapper.getInstance()
-                guildHandler.guilds.values.forEach { guild ->
-                    if (ClaimUtils.checkAlreadyExist(wrapper, guild)) {
-                        ClaimUtils.removeClaim(wrapper, guild)
-                    }
-                }
-                currentCommandIssuer.sendInfo(Messages.UNCLAIM__ALL_SUCCESS)
-                // Without this the action stays registered, so every later /guilds confirm silently
-                // re-runs a destructive unclaim-all.
-                actionHandler.removeAction(issuer.getIssuer())
-            }
-
-            override fun decline() {
-                currentCommandIssuer.sendInfo(Messages.UNCLAIM__ALL_CANCELLED)
-                actionHandler.removeAction(issuer.getIssuer())
-            }
-        })
-    }
 }

@@ -130,7 +130,7 @@ test('a cooldown is keyed by player, not by guild', async ({ player, createPlaye
     // A different bot's guild is entirely unaffected by the first one's cooldown.
     const other = await createPlayer({ username: guilds.playerName() });
     const theirs = await guilds.createGuild(other);
-    await guilds.setBank(theirs, SETHOME_COST, other);
+    await guilds.setBank(theirs, SETHOME_COST);
 
     await other.teleport(-260, 90, -200);
     const otherSetting = other.getMessageBufferIndex();

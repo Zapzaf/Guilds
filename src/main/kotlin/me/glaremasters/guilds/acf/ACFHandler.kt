@@ -20,7 +20,6 @@ import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.scanner.ZISScanner
 import me.glaremasters.guilds.utils.MessageUtils
-import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.permission.Permission
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
@@ -200,7 +199,6 @@ class ACFHandler(private val plugin: Guilds, private val commandManager: PaperCo
         commandManager.registerDependency(GuildHandler::class.java, plugin.guildHandler)
         commandManager.registerDependency(SettingsManager::class.java, plugin.settingsHandler.mainConf)
         commandManager.registerDependency(ActionHandler::class.java, plugin.actionHandler)
-        commandManager.registerDependency(Economy::class.java, plugin.economy)
         commandManager.registerDependency(Permission::class.java, plugin.permissions)
         commandManager.registerDependency(CooldownHandler::class.java, plugin.cooldownHandler)
         commandManager.registerDependency(ArenaHandler::class.java, plugin.arenaHandler)

@@ -20,8 +20,6 @@ enum class GuildRolePerm {
     UPGRADE_GUILD,
     DEPOSIT_MONEY,
     WITHDRAW_MONEY,
-    CLAIM_LAND,
-    UNCLAIM_LAND,
     DESTROY,
     PLACE,
     INTERACT,

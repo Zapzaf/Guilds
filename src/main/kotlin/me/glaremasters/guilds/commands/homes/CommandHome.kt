@@ -22,7 +22,7 @@ import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
-import net.milkbowl.vault.economy.Economy
+import me.glaremasters.guilds.utils.HomeTeleporter
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 
@@ -36,8 +36,6 @@ internal class CommandHome : BaseCommand() {
     lateinit var settingsManager: SettingsManager
     @Dependency
     lateinit var cooldownHandler: CooldownHandler
-    @Dependency
-    lateinit var economy: Economy
 
     @Subcommand("delhome")
     @Description("{@@descriptions.delhome}")
@@ -61,24 +59,9 @@ internal class CommandHome : BaseCommand() {
             throw ExpectationNotMet(Messages.HOME__COOLDOWN, "{amount}", cooldownHandler.getRemaining(cooldown, id).toString())
         }
 
-        cooldownHandler.addCooldown(player, cooldown, settingsManager.getProperty(CooldownSettings.HOME), TimeUnit.SECONDS)
-
-        if (settingsManager.getProperty(CooldownSettings.WU_HOME_ENABLED) && !player.hasPermission("guilds.warmup.bypass")) {
-            val loc = player.location
-            val wait = settingsManager.getProperty(CooldownSettings.WU_HOME)
-            currentCommandIssuer.sendInfo(Messages.HOME__WARMUP, "{amount}", wait.toString())
-            Guilds.newChain<Any>().delay(wait, TimeUnit.SECONDS).sync {
-                val curr = player.location
-                if (loc.distance(curr) > 1) {
-                    guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__CANCELLED)
-                } else {
-                    player.teleport(home.asLocation)
-                    guilds.commandManager.getCommandIssuer(player).sendInfo(Messages.HOME__TELEPORTED)
-                }
-            }.execute()
-        } else {
-            player.teleport(home.asLocation)
-            currentCommandIssuer.sendInfo(Messages.HOME__TELEPORTED)
+        // The cooldown only starts once the player has arrived, so a blocked or cancelled teleport can be retried
+        HomeTeleporter.teleport(guilds, settingsManager, player, home) {
+            cooldownHandler.addCooldown(player, cooldown, settingsManager.getProperty(CooldownSettings.HOME), TimeUnit.SECONDS)
         }
     }
 

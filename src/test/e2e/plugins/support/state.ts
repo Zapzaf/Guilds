@@ -422,7 +422,7 @@ export async function guildBank(server: ServerWrapper, guild: string): Promise<n
     const output = await server.execute(`guild admin bank balance ${guild}`);
     // The sentence ends in a full stop, so the amount is matched as digits with an optional
     // fraction rather than a run of "digits, dots and commas" that would swallow it.
-    const match = stripColors(output).match(/bank balance of ([\d,]+(?:\.\d+)?)/);
+    const match = stripColors(output).match(/has ([\d,]+(?:\.\d+)?) emeralds in its bank/);
     if (!match) {
         throw new Error(`Could not read the bank balance of "${guild}" from: ${stripColors(output).trim()}`);
     }
@@ -430,19 +430,21 @@ export async function guildBank(server: ServerWrapper, guild: string): Promise<n
 }
 
 /**
- * A player's own balance, read through EssentialsX's economy — the provider Vault resolves to.
+ * The plain emeralds a player carries, which is their money now that Guilds pays in emeralds.
  *
- * EssentialsX's `/eco` has no read subcommand (give/take/set/reset only), so this asks the
- * `/balance` command instead, which takes an optional offline player when the sender may look at
- * other people's money. The console is op, so it always can.
+ * Asked of the server, not the bot's client-side inventory, so it is the authoritative count.
+ * `clear <player> <item> 0` counts without removing anything: it answers "Found N matching items"
+ * or "No items were found". The item predicate also matches renamed emeralds, so tests that give
+ * special emeralds count those separately.
  */
 export async function playerBalance(server: ServerWrapper, player: PlayerWrapper): Promise<number> {
-    const output = await server.execute(`balance ${player.username}`);
-    const match = stripColors(output).match(/\$([\d,.]+)/);
+    const output = stripColors(await server.execute(`minecraft:clear ${player.username} minecraft:emerald 0`));
+    if (/No items were found/i.test(output)) return 0;
+    const match = output.match(/Found (\d+) matching item/i);
     if (!match) {
-        throw new Error(`Could not read the balance of ${player.username} from: ${stripColors(output).trim()}`);
+        throw new Error(`Could not count the emeralds of ${player.username} from: ${output.trim()}`);
     }
-    return Number(match[1].replace(/,/g, ''));
+    return Number(match[1]);
 }
 
 /**

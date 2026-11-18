@@ -17,14 +17,12 @@ import me.glaremasters.guilds.exceptions.ExpectationNotMet
 import me.glaremasters.guilds.guild.Guild
 import me.glaremasters.guilds.guild.GuildHandler
 import me.glaremasters.guilds.messages.Messages
-import me.glaremasters.guilds.utils.ClaimUtils
 import me.glaremasters.guilds.utils.Constants
 import me.glaremasters.guilds.utils.EconomyUtils
 import me.glaremasters.guilds.utils.GuildInputValidator
 import me.glaremasters.guilds.utils.StringUtils
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
-import org.codemc.worldguardwrapper.WorldGuardWrapper
 
 @CommandAlias("%guilds")
 internal class CommandRename : BaseCommand() {
@@ -70,16 +68,6 @@ internal class CommandRename : BaseCommand() {
         guild.balance = guild.balance - renameCost
 
         guild.name = StringUtils.color(name)
-
-        if (ClaimUtils.isEnabled(settingsManager)) {
-            val wrapper = WorldGuardWrapper.getInstance()
-            if (ClaimUtils.checkAlreadyExist(wrapper, guild)) {
-                ClaimUtils.getGuildClaim(wrapper, player, guild).ifPresent { region ->
-                    ClaimUtils.setEnterMessage(wrapper, region, settingsManager, guild)
-                    ClaimUtils.setExitMessage(wrapper, region, settingsManager, guild)
-                }
-            }
-        }
 
         currentCommandIssuer.sendInfo(Messages.RENAME__SUCCESSFUL, "{name}", name)
     }

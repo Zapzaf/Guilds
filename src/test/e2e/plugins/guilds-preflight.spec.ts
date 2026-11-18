@@ -5,13 +5,15 @@ import { stripColors } from './support/text.js';
 /**
  * Runs before every other spec in the session, and aborts the whole run on failure.
  *
- * Guilds disables itself rather than starting in a broken state when Vault is missing or no
- * economy has registered — which on Paper means nothing in the suite fails for the right reason
- * later, everything just fails. These checks turn that into one clear failure at the top.
+ * Guilds disables itself rather than starting in a broken state when Vault or a Vault permission
+ * plugin is missing — which on Paper means nothing in the suite fails for the right reason later,
+ * everything just fails. These checks turn that into one clear failure at the top.
+ *
+ * There is deliberately no economy plugin: Guilds pays in emeralds, and must start without one.
  */
 
 /** Names as they appear in the server log, not in the plugin's own wording. */
-const REQUIRED_PLUGINS = ['Vault', 'Essentials', 'LuckPerms'] as const;
+const REQUIRED_PLUGINS = ['Vault', 'LuckPerms', 'GriefPrevention'] as const;
 
 test('Guilds and its hard dependencies are enabled', async ({ server }) => {
     const log = server.session.consoleLog.slice().join('\n');
@@ -21,19 +23,20 @@ test('Guilds and its hard dependencies are enabled', async ({ server }) => {
         expect(log).not.toContain(`Could not load '${plugin}'`);
     }
 
-    // Guilds hard-depends on a Vault economy at enable time; without one it disables itself.
+    // Guilds no longer needs an economy plugin: it starts, and says it pays in emeralds.
     expect(log).toContain('Enabling Guilds');
     expect(log).not.toContain('Disabling Guilds');
+    expect(log).toContain('Currency: emeralds');
+    expect(log).not.toContain("you don't have an Economy plugin");
 });
 
-test('the economy and permission providers Vault needs are registered', async ({ server }) => {
+test('the permission provider Vault needs is registered, and no economy is', async ({ server }) => {
     const vaults = stripColors(await server.execute('vault-info'));
 
-    // Guilds calls Economy#getBalance and Permission#playerHas during enable; Vault only names a
-    // provider here once it has found one, and Guilds disables itself if either is missing.
-    expect(vaults).toContain('Economy:');
+    // Guilds calls Permission#playerHas, and disables itself without a permission provider. There
+    // is no economy on this server, and Guilds must work anyway.
     expect(vaults).toContain('Permission:');
-    expect(vaults).not.toContain('Economy: null');
+    expect(vaults).not.toMatch(/Economy: (?!(null|None))/);
 
     // …and LuckPerms, not Vault's own SuperPerms shim, is what the permission tests drive.
     expect(vaults.toLowerCase()).toContain('luckperms');

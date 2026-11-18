@@ -1,9 +1,5 @@
 package me.glaremasters.guilds.utils;
 
-import co.aikar.commands.CommandManager;
-import me.glaremasters.guilds.messages.Messages;
-import net.milkbowl.vault.economy.Economy;
-import org.bukkit.entity.Player;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -15,24 +11,6 @@ import java.util.Locale;
 public class EconomyUtils {
 
     private static final DecimalFormat df = new DecimalFormat("###,###.##", new DecimalFormatSymbols(Locale.US));
-
-    /**
-     * Checks if a player has enough money to perform an action.
-     *
-     * @param manager the CommandManager instance
-     * @param economy the vault economy
-     * @param player  the player being checked
-     * @param amount  the amount required
-     * @return `true` if the player has enough money, `false` otherwise
-     */
-    public static boolean hasEnough(CommandManager manager, Economy economy, Player player, double amount) {
-        try {
-            return economy.getBalance(player) >= amount;
-        } catch (NullPointerException ex) {
-            manager.getCommandIssuer(player).sendInfo(Messages.ERROR__ECONOMY_REQUIRED);
-            return false;
-        }
-    }
 
 
     /**

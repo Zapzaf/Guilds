@@ -12,7 +12,6 @@ import me.glaremasters.guilds.configuration.sections.PluginSettings;
 import me.glaremasters.guilds.configuration.sections.TicketSettings;
 import me.glaremasters.guilds.exceptions.ExpectationNotMet;
 import me.glaremasters.guilds.messages.Messages;
-import me.glaremasters.guilds.utils.ClaimUtils;
 import me.glaremasters.guilds.utils.ItemBuilder;
 import me.glaremasters.guilds.utils.LoggingUtils;
 import me.glaremasters.guilds.utils.Serialization;
@@ -28,7 +27,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.codemc.worldguardwrapper.WorldGuardWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -243,6 +241,21 @@ public class GuildHandler {
         guildsPlugin.getDatabase().getGuildAdapter().saveGuilds(guilds.values());
     }
 
+
+    /**
+     * Saves one guild to the database right away, for changes that must survive a crash, such as
+     * emeralds moving between a player's inventory and the guild bank. A failure is logged, not
+     * thrown: the change is already made in memory and the next autosave writes it again.
+     *
+     * @param guild the guild to save
+     */
+    public void saveGuildNow(@NotNull Guild guild) {
+        try {
+            guildsPlugin.getDatabase().getGuildAdapter().saveGuild(guild);
+        } catch (IOException | RuntimeException e) {
+            LoggingUtils.severe("Could not save guild " + guild.getId() + " right after a bank transaction; the next autosave will retry.", e);
+        }
+    }
 
     /**
      * Adds the specified [guild] to the list of guilds.
@@ -1120,11 +1133,6 @@ public class GuildHandler {
 
         guild.addMemberByCode(new GuildMember(player.getUniqueId(), getLowestGuildRole()));
         addToMemberCache(player.getUniqueId(), guild.getId());
-
-        if (ClaimUtils.isEnabled(settingsManager)) {
-            WorldGuardWrapper wrapper = WorldGuardWrapper.getInstance();
-            ClaimUtils.getGuildClaim(wrapper, player, guild).ifPresent(region -> ClaimUtils.addMember(region, player));
-        }
 
         manager.getCommandIssuer(player).sendInfo(Messages.CODES__JOINED, "{guild}", guild.getName());
         guild.sendMessage(manager, Messages.CODES__GUILD_MESSAGE, "{player}", player.getName(), "{creator}", Bukkit.getOfflinePlayer(code.getCreator()).getName());
